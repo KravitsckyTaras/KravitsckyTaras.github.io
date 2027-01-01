@@ -119,11 +119,13 @@ addEventListener('pageshow', () => document.querySelectorAll('.press').forEach(a
     if (!d.open) d.showModal();
   };
   if (inApp && device === 'ios') ios.addEventListener('click', e => { e.preventDefault(); help('ios', ios); });
-  // На Android магазин зазвичай відкривається; підказка лише тоді, коли за 2 с нічого не сталося.
-  if (inApp && device === 'android') play.addEventListener('click', () => {
-    const t = setTimeout(() => document.visibilityState === 'visible' && help('android', play), 2000);
+  // Запасний варіант: магазин за 2 с не відкрився, а сторінка досі на екрані. Так буває на Android або коли TikTok не назвався у назві браузера.
+  const rescue = (name, link) => link.addEventListener('click', () => {
+    const t = setTimeout(() => document.visibilityState === 'visible' && help(name, link), 2000);
     for (const n of ['pagehide', 'blur']) addEventListener(n, () => clearTimeout(t), { once: true });
   });
+  if (device === 'android' && (inApp || tiktok)) rescue('android', play);
+  if (device === 'ios' && !inApp && tiktok) rescue('ios', ios);
   let fresh = true;
   try { const d = new Date().toISOString().slice(0, 10); fresh = localStorage.mptDay !== d; localStorage.mptDay = d; } catch {}
   if (location.hostname === 'kravitsckytaras.github.io') {
