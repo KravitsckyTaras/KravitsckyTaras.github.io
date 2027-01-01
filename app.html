@@ -64,4 +64,28 @@ for (const a of document.querySelectorAll('a')) {
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) a.addEventListener(n, up);
 }
 addEventListener('pageshow', () => document.querySelectorAll('.press').forEach(a => a.classList.remove('press')));
+</script><script>
+{
+  // Знеособлений лічильник: лише «+1» за день і джерело. Ні імен, ні IP, ні cookie.
+  const ua = navigator.userAgent, q = new URLSearchParams(location.search);
+  const tiktok = /musical_ly|bytedance|bytelocale|tiktok|trill/i.test(ua) || /(^|\.)tiktok\.com$/.test((document.referrer.match(/^https?:\/\/([^/:]+)/) || [])[1] || '')
+    || q.get('from') === 'tiktok' || q.get('utm_source') === 'tiktok' || q.has('ttclid');
+  const device = /android/i.test(ua) ? 'android' : /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : 'computer';
+  const count = (...names) => {
+    try {
+      const day = new Date().toISOString().slice(0, 10);
+      const url = `https://mypockettrainer-8672b-default-rtdb.firebaseio.com/siteStats/${day}/${tiktok ? 'tiktok' : 'other'}.json?x-http-method-override=PATCH&print=silent`;
+      navigator.sendBeacon(url, JSON.stringify(Object.fromEntries(names.map(n => [n, { '.sv': { increment: 1 } }]))));
+    } catch {}
+  };
+  let fresh = true;
+  try { const d = new Date().toISOString().slice(0, 10); fresh = localStorage.mptDay !== d; localStorage.mptDay = d; } catch {}
+  if (location.hostname === 'kravitsckytaras.github.io') {
+    count('visit', device, ...(fresh ? ['visitor'] : []));
+    for (const [host, name] of [['apps.apple.com', 'appstore'], ['play.google.com', 'googleplay']])
+      document.querySelector(`a[href*="${host}"]`).addEventListener('click', () => count(name));
+  }
+  // Google Play Console покаже встановлення, що прийшли саме з TikTok.
+  if (tiktok) document.querySelector('a[href*="play.google.com"]').href += '&referrer=' + encodeURIComponent('utm_source=tiktok&utm_medium=profile');
+}
 </script></body></html>
