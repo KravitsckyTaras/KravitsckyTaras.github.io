@@ -38,6 +38,18 @@ h1{font-size:clamp(40px,4vw,52px);margin:0 0 32px}
 nav{grid-template-columns:1fr;max-width:440px}
 ul{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin:0}
 li{padding:20px 0 0}}
+dialog{width:100%;max-width:none;height:100%;max-height:none;margin:0;border:0;padding:84px 24px 32px;background:#02060ff5;color:#fff;overflow:auto}
+dialog>svg{position:absolute;top:12px;right:18px;width:64px;height:72px;color:#4fd6d8}
+dialog>div{max-width:440px;margin:auto}
+dialog h2{font-size:27px;line-height:1.2;margin:0 0 20px;text-wrap:balance}
+dialog ol{margin:0 0 28px;padding-left:26px;font-size:20px;line-height:1.4}
+dialog li{display:list-item;padding:8px 0;border:0;color:#fff}
+dialog li b{display:inline}
+dialog li::marker{color:#4fd6d8;font-weight:700}
+dialog p{margin:0 0 12px;color:#b9c6d0}
+dialog button{display:block;width:100%;min-height:54px;margin-bottom:12px;border:0;border-radius:18px;background:#4fd6d8;color:#031316;font-family:inherit;font-size:18px;font-weight:700;touch-action:manipulation}
+dialog button+button{background:#111c27;color:#dbe6ec;box-shadow:inset 0 0 0 1px #2b3b49}
+dialog button:active{transform:scale(.96)}
 @media(prefers-reduced-motion:reduce){a{transition:none}a.press,nav a:hover{transform:none!important}a i{display:none}}
 </style></head><body>
 <header><a class="admin" href="https://mypockettrainer-8672b.web.app/" rel="noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Адмін</a></header>
@@ -50,6 +62,11 @@ li{padding:20px 0 0}}
 </nav></div>
 <ul><li><b>План під тебе</b>Під твою мету, рівень і досвід.</li><li><b>Щоденник тренувань</b>Підходи, повторення й вага під час кожного заняття.</li><li><b>Прогрес</b>Історія тренувань і твої результати.</li></ul>
 </main>
+<dialog aria-labelledby="ht"><svg viewBox="0 0 64 72" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 66C34 62 50 42 51 8M39 20 51 7l10 14"/></svg>
+<div><h2 id="ht">Ще два кроки до магазину</h2>
+<ol><li>Натисни <b>•••</b> або стрілку вгорі праворуч</li><li>Вибери <b>«Відкрити в браузері»</b></li></ol>
+<p>Магазин відкриється сам. Немає такого пункту? Скопіюй посилання й встав його в браузер.</p>
+<button type="button" id="copy">Скопіювати посилання</button><button type="button" id="close">Назад</button></div></dialog>
 <script>
 for (const a of document.querySelectorAll('a')) {
   const up = () => setTimeout(() => a.classList.remove('press'), 120);
@@ -78,14 +95,45 @@ addEventListener('pageshow', () => document.querySelectorAll('.press').forEach(a
       navigator.sendBeacon(url, JSON.stringify(Object.fromEntries(names.map(n => [n, { '.sv': { increment: 1 } }]))));
     } catch {}
   };
+  const ios = document.querySelector('a[href*="apps.apple.com"]'), play = document.querySelector('a[href*="play.google.com"]');
+  // TikTok на iPhone не випускає в App Store («Не вдалося завершити дію»), тому просимо відкрити сторінку в браузері.
+  // Вбудований браузер на iPhone впізнаємо ще й за відсутністю «Safari/» у назві.
+  const inApp = /musical_ly|bytedance|bytelocale|tiktok|trill|instagram|fban|fbav/i.test(ua) || (device === 'ios' && !/safari\//i.test(ua)) || /; wv\)/.test(ua);
+  const store = q.get('store'), back = !inApp && (store === 'ios' || store === 'android');
+  const help = (name, link) => {
+    const d = document.querySelector('dialog'), copy = d.querySelector('#copy');
+    // Ця адреса відкриється в браузері й одразу поведе в магазин.
+    history.replaceState(null, '', `?${tiktok ? 'from=tiktok&' : ''}store=${name}`);
+    copy.textContent = 'Скопіювати посилання';
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(link.href); }
+      catch {
+        const x = document.createElement('textarea'); x.value = link.href; x.readOnly = true; x.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px';
+        d.append(x); x.select(); x.setSelectionRange(0, 999);
+        const ok = document.execCommand('copy'); x.remove();
+        if (!ok) { copy.textContent = 'Не вдалося скопіювати'; return; }
+      }
+      copy.textContent = 'Скопійовано ✓ Встав у браузер';
+    };
+    d.querySelector('#close').onclick = () => d.close();
+    if (!d.open) d.showModal();
+  };
+  if (inApp && device === 'ios') ios.addEventListener('click', e => { e.preventDefault(); help('ios', ios); });
+  // На Android магазин зазвичай відкривається; підказка лише тоді, коли за 2 с нічого не сталося.
+  if (inApp && device === 'android') play.addEventListener('click', () => {
+    const t = setTimeout(() => document.visibilityState === 'visible' && help('android', play), 2000);
+    for (const n of ['pagehide', 'blur']) addEventListener(n, () => clearTimeout(t), { once: true });
+  });
   let fresh = true;
   try { const d = new Date().toISOString().slice(0, 10); fresh = localStorage.mptDay !== d; localStorage.mptDay = d; } catch {}
   if (location.hostname === 'kravitsckytaras.github.io') {
-    count('visit', device, ...(fresh ? ['visitor'] : []));
-    for (const [host, name] of [['apps.apple.com', 'appstore'], ['play.google.com', 'googleplay']])
-      document.querySelector(`a[href*="${host}"]`).addEventListener('click', () => count(name));
+    if (!back) count('visit', device, ...(fresh ? ['visitor'] : []));
+    ios.addEventListener('click', () => count('appstore'));
+    play.addEventListener('click', () => count('googleplay'));
   }
   // Google Play Console покаже встановлення, що прийшли саме з TikTok.
-  if (tiktok) document.querySelector('a[href*="play.google.com"]').href += '&referrer=' + encodeURIComponent('utm_source=tiktok&utm_medium=profile');
+  if (tiktok) play.href += '&referrer=' + encodeURIComponent('utm_source=tiktok&utm_medium=profile');
+  // Повернулися з TikTok у звичайний браузер: одразу в магазин (натискання вже пораховано).
+  if (back) { history.replaceState(null, '', location.pathname); location.href = (store === 'ios' ? ios : play).href; }
 }
 </script></body></html>
